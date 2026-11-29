@@ -648,20 +648,25 @@ async function qrisDecodeImageSrc(src) {
   } catch (e) { console.warn("decode QRIS gagal", e); }
   return "";
 }
-let __qrisMigrateTried = false;
+let __qrisLastAttempt = 0;
+let __qrisMigrating = false;
 async function qrisMigrateIfNeeded() {
-  if (__qrisMigrateTried || !db) return;
-  __qrisMigrateTried = true;
+  if (__qrisMigrating || !db) return;
+  if (!APP.loaded || !APP.loaded.settings) return;
   const s = APP.settings;
   if (!s.qrisImage || !String(s.qrisImage).startsWith("data:image/")) return;
   if (qrisIsValidPayload(s.qrisPayload || "")) return;
-  const payload = await qrisDecodeImageSrc(s.qrisImage);
-  if (!payload) return;
-  s.qrisPayload = payload;
-  renderQrisPrev();
+  if (Date.now() - __qrisLastAttempt < 30000) return;
+  __qrisLastAttempt = Date.now();
+  __qrisMigrating = true;
   try {
+    const payload = await qrisDecodeImageSrc(s.qrisImage);
+    if (!payload) return;
+    s.qrisPayload = payload;
+    renderQrisPrev();
     await persist([commitOps([opSet(db.collection("app_meta").doc("settings"), { qrisPayload: payload }, { merge: true }), ...publicMetaOps()])], "QRIS dinamis aktif");
   } catch (e) { console.error(e); }
+  finally { __qrisMigrating = false; }
 }
 // Dipakai hanya untuk data lama (sebelum schema v3) yang belum punya lastPaidCycle.
 function legacyLast(c, today) {
@@ -1661,6 +1666,7 @@ function receiptMessage(c, cfg, link, owedAmount) {
     if (qrisInput) qrisInput.value = s.qrisPayload || "";
     $("#accountEmail").textContent = "Masuk sebagai " + ADMIN_EMAIL;
     renderQrisPrev();
+    qrisMigrateIfNeeded();
     updateRuleHint();
   }
   function updateRuleHint() {
