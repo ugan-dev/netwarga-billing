@@ -289,6 +289,12 @@
     .noscroll { overflow: hidden; }
     .spin { width: 30px; height: 30px; margin: 20px auto 0; border: 3px solid rgba(128,128,128,.35); border-top-color: #7c8cff; border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    /* Skeleton loading (ala Facebook): kotak abu-abu bentuk konten, ada kilau bergerak. */
+    .skel { position: relative; overflow: hidden; background: var(--surface-3); border-radius: 8px; color: transparent !important; }
+    .skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent); animation: shimmer 1.2s infinite; transform: translateX(-100%); }
+    html[data-theme="dark"] .skel::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent); }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+    .skel-row { display: flex; gap: 10px; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 8px; }
   </style>
 </head>
 <body>
@@ -1086,7 +1092,30 @@ function receiptMessage(c, cfg, link, owedAmount) {
     return `<input type="month" class="monthPick" value="${esc(APP.month)}" data-change="month" style="width:auto;min-height:40px;" />`;
   }
 
+  function skelRowHtml() {
+    return `<div class="skel-row"><span class="skel" style="width:40px;height:40px;border-radius:50%;flex:none;">&nbsp;</span><div style="flex:1;min-width:0;"><span class="skel" style="display:block;height:14px;width:55%;margin-bottom:8px;">&nbsp;</span><span class="skel" style="display:block;height:12px;width:80%;">&nbsp;</span></div><span class="skel" style="width:60px;height:20px;flex:none;">&nbsp;</span></div>`;
+  }
   function renderHome() {
+    if ((!APP.loaded.customers || !APP.loaded.ledger || !APP.loaded.settings) && !APP.syncErr) {
+      $("#v-home").innerHTML = `
+      <div class="toolbar" style="grid-template-columns:1fr auto;align-items:center;">
+        <div class="muted small">Ringkasan bulan</div>${monthPicker()}
+      </div>
+      <div class="stats">
+        ${["Pemasukan bulan ini", "Sudah bayar", "Tunggakan", "Saldo kas"].map(l => `
+        <div class="stat">
+          <div class="stat-label">${l}</div>
+          <span class="skel" style="display:block;height:22px;width:65%;margin-top:6px;">&nbsp;</span>
+          <span class="skel" style="display:block;height:12px;width:85%;margin-top:8px;">&nbsp;</span>
+        </div>`).join("")}
+      </div>
+      <div class="section-label">Perlu tindakan</div>
+      ${skelRowHtml()}${skelRowHtml()}
+      <div class="section-label">Jatuh tempo 7 hari ke depan</div>
+      ${skelRowHtml()}${skelRowHtml()}
+    `;
+      return;
+    }
     const c0 = cfg(), today = todayYmd(), m = APP.month;
     const rows = APP.customers.map(c => ({ c, b: billing(c, today, c0) }));
     const act = rows.filter(x => x.b.status !== "nonaktif");
@@ -1185,6 +1214,11 @@ function receiptMessage(c, cfg, link, owedAmount) {
     ];
   }
   function renderCustomers() {
+    if (!APP.loaded.customers && !APP.syncErr) {
+      $("#filterPills").innerHTML = `<span class="skel" style="display:inline-block;height:32px;width:90px;">&nbsp;</span> <span class="skel" style="display:inline-block;height:32px;width:110px;">&nbsp;</span> <span class="skel" style="display:inline-block;height:32px;width:80px;">&nbsp;</span>`;
+      $("#customerList").innerHTML = skelRowHtml() + skelRowHtml() + skelRowHtml() + skelRowHtml();
+      return;
+    }
     const c0 = cfg(), today = todayYmd();
     const rows = APP.customers.map(c => ({ c, b: billing(c, today, c0) }));
     $("#filterPills").innerHTML = filterDefs(rows).map(([id, label, n]) =>
@@ -1230,6 +1264,20 @@ function receiptMessage(c, cfg, link, owedAmount) {
   }
 
   function renderCash() {
+    if (!APP.loaded.ledger && !APP.syncErr) {
+      $("#v-cash").innerHTML = `
+      <div class="toolbar" style="grid-template-columns:1fr auto;align-items:center;">
+        <div class="muted small">Kas bulan</div>${monthPicker()}
+      </div>
+      <div class="summary">
+        <div><span class="tiny muted">Masuk</span><span class="skel" style="display:block;height:20px;width:80px;margin-top:6px;">&nbsp;</span></div>
+        <div><span class="tiny muted">Keluar</span><span class="skel" style="display:block;height:20px;width:80px;margin-top:6px;">&nbsp;</span></div>
+        <div><span class="tiny muted">Selisih</span><span class="skel" style="display:block;height:20px;width:80px;margin-top:6px;">&nbsp;</span></div>
+      </div>
+      ${skelRowHtml()}${skelRowHtml()}${skelRowHtml()}
+    `;
+      return;
+    }
     const m = APP.month, t = APP.cashType;
     const inMonth = liveLedger().filter(l => (l.date || "").startsWith(m));
     const masuk = inMonth.filter(l => l.type === "in").reduce((s, l) => s + (+l.amount || 0), 0);

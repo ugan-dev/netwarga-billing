@@ -1,5 +1,9 @@
 # Changelog
 
+## v6.2 - Skeleton loading
+- Beranda, Pelanggan, dan Kas kini menampilkan skeleton loading ala Facebook saat data belum termuat: kotak abu-abu bentuk konten dengan efek shimmer bergerak, bukan lagi Rp0 dan 0/0 yang menyesatkan.
+- Skeleton hilang otomatis begitu data dari Firestore masuk. Kalau gagal sinkron, tampil data biasa beserta pesan error, bukan skeleton selamanya.
+
 ## v6.1 - QRIS dinamis
 - Halaman tagihan kini menampilkan QRIS dinamis: nominal terisi otomatis dari total tagihan (b.owed), pelanggan scan lalu bayar tanpa ketik nominal.
 - QRIS statis DANA yang diupload di Pengaturan dibaca isinya secara otomatis (BarcodeDetector bawaan Chrome, cadangan jsQR), lalu disimpan sebagai kode QRIS di pengaturan. Kalau gagal dibaca, admin bisa tempel kode QRIS manual.
