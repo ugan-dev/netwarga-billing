@@ -1,5 +1,11 @@
 # Changelog
 
+## v6.1 - QRIS dinamis
+- Halaman tagihan kini menampilkan QRIS dinamis: nominal terisi otomatis dari total tagihan (b.owed), pelanggan scan lalu bayar tanpa ketik nominal.
+- QRIS statis DANA yang diupload di Pengaturan dibaca isinya secara otomatis (BarcodeDetector bawaan Chrome, cadangan jsQR), lalu disimpan sebagai kode QRIS di pengaturan. Kalau gagal dibaca, admin bisa tempel kode QRIS manual.
+- Semua perhitungan QRIS (tag 01 jadi 12, tag 54 nominal, CRC tag 63 dihitung ulang) dilakukan di perangkat, tanpa server, jadi bisa offline. Merchant, nama, dan kota tidak diubah.
+- Kalau kode QRIS belum terbaca, halaman tagihan tetap menampilkan QRIS statis seperti sebelumnya dengan catatan isi nominal manual.
+
 ## v6
 ### Keamanan
 - `firestore.rules`: `customers`, `ledger`, dan `app_meta` sekarang hanya bisa diakses akun admin. Sebelumnya terbuka untuk siapa pun.
